@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duty Log">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1B1D21">
+<title>Duty Log — VO2 Training Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B1D21; --panel:#24272C; --panel-2:#2C2F35; --line:#3A3E45;
+    --text:#EDEAE6; --muted:#9AA0A8; --amber:#D98E3A; --red:#B33A2E; --green:#5C8A5A; --blue:#5A7DA6;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;padding:0 0 60px 0;}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px;}
+  header.board{border-bottom:3px solid var(--amber);padding-bottom:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;}
+  .board-title{font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;font-size:26px;}
+  .board-sub{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:0.12em;color:var(--amber);text-transform:uppercase;}
+  .day-chip{font-family:'Oswald',sans-serif;background:var(--panel-2);border:1px solid var(--line);padding:6px 12px;border-radius:2px;font-size:13px;letter-spacing:0.05em;color:var(--muted);}
+  .day-chip b{color:var(--amber);}
+  .controls{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:flex-end;}
+  .controls label{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);display:block;margin-bottom:4px;}
+  input[type="date"], select{background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:2px;font-family:'Inter',sans-serif;font-size:14px;}
+  select:focus, input:focus{outline:2px solid var(--amber);outline-offset:1px;}
+
+  .toggle-row{display:flex;gap:0;margin-bottom:16px;border:1px solid var(--line);border-radius:3px;overflow:hidden;width:fit-content;}
+  .toggle-btn{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:0.05em;text-transform:uppercase;padding:8px 14px;background:var(--panel-2);color:var(--muted);border:none;cursor:pointer;}
+  .toggle-btn.active{background:var(--amber);color:#1B1D21;font-weight:600;}
+
+  .banner{font-size:12px;line-height:1.5;padding:9px 12px;border-radius:3px;margin-bottom:10px;background:rgba(217,142,58,0.12);border:1px solid rgba(217,142,58,0.45);color:#F0C890;}
+  .banner.blue{background:rgba(90,125,166,0.14);border-color:rgba(90,125,166,0.5);color:#B9CCE3;}
+  .banner.red{background:rgba(179,58,46,0.14);border-color:rgba(179,58,46,0.55);color:#F1B8B1;}
+  .banner.green{background:rgba(92,138,90,0.14);border-color:rgba(92,138,90,0.5);color:#BFD9BD;}
+  .banner button{margin-top:6px;padding:6px 12px;font-size:12px;}
+
+  .session-card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:3px;padding:16px;margin-bottom:16px;}
+  .session-card.deload{border-left-color:var(--red);}
+  .session-name{font-family:'Oswald',sans-serif;font-size:18px;letter-spacing:0.03em;text-transform:uppercase;margin:0 0 2px 0;}
+  .deload-tag{display:inline-block;background:var(--red);color:#fff;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:0.1em;padding:2px 6px;border-radius:2px;margin-left:8px;vertical-align:middle;}
+
+  .exercise-block{border-bottom:1px solid var(--line);padding:12px 0;}
+  .exercise-block:last-of-type{border-bottom:none;}
+  .ex-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+  .ex-name{font-size:14px;font-weight:600;}
+  .ex-target{font-size:11px;color:var(--muted);margin-left:6px;font-weight:400;}
+  .suggestion{font-size:11px;color:var(--amber);background:rgba(217,142,58,0.12);padding:3px 8px;border-radius:10px;}
+  .set-table{width:100%;border-collapse:collapse;}
+  .set-table th{font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);text-align:center;padding:2px 4px;font-weight:500;}
+  .set-table th.left{text-align:left;}
+  .set-table td{padding:3px 4px;}
+  .set-table td.set-num{font-size:12px;color:var(--muted);text-align:left;width:44px;}
+  .set-table input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:6px 4px;border-radius:2px;font-size:13px;text-align:center;}
+
+  .vo2-block{border:1px solid var(--blue);border-radius:3px;padding:12px;margin-bottom:14px;background:rgba(90,125,166,0.07);}
+  .vo2-title{font-family:'Oswald',sans-serif;font-size:15px;letter-spacing:0.04em;text-transform:uppercase;color:var(--blue);margin-bottom:4px;}
+  .vo2-sub{font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+  .vo2-last{font-size:11px;color:var(--amber);background:rgba(217,142,58,0.12);padding:5px 8px;border-radius:10px;margin-bottom:10px;line-height:1.5;}
+
+  .checks{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;}
+  .check-item{display:flex;align-items:center;gap:6px;font-size:13px;}
+  .check-item input{width:16px;height:16px;accent-color:var(--amber);}
+
+  .mobility-block{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:3px;padding:16px;margin-bottom:16px;}
+  .mobility-title{font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:0.03em;text-transform:uppercase;margin:0 0 4px 0;}
+  .mobility-dose{font-size:11px;color:var(--muted);margin-bottom:10px;}
+  .mob-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .mob-item:last-child{border-bottom:none;}
+  .mob-item input{margin-top:2px;width:16px;height:16px;accent-color:var(--blue);flex-shrink:0;}
+  .mob-item a{color:var(--text);}
+  .mob-item .mob-target{color:var(--muted);font-size:11px;display:block;}
+  .mob-star{color:var(--amber);font-size:11px;margin-left:4px;}
+
+  textarea.notes{width:100%;margin-top:12px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:8px;border-radius:2px;font-family:'Inter',sans-serif;font-size:13px;min-height:50px;resize:vertical;}
+
+  button{font-family:'Oswald',sans-serif;letter-spacing:0.06em;text-transform:uppercase;font-size:13px;border:none;padding:11px 18px;border-radius:2px;cursor:pointer;}
+  .btn-primary{background:var(--amber);color:#1B1D21;font-weight:600;}
+  .btn-primary:hover{background:#E6A153;}
+  .btn-secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--line);}
+  .btn-secondary:hover{background:#34383F;}
+  .btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .status-msg{font-size:12px;color:var(--green);margin-top:8px;min-height:16px;}
+  .status-msg.err{color:#F1B8B1;}
+
+  section.history{margin-top:32px;}
+  .section-title{font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px;}
+  .history-item{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:10px 14px;margin-bottom:8px;font-size:13px;}
+  .history-item .h-date{font-family:'Oswald',sans-serif;color:var(--amber);font-size:12px;letter-spacing:0.05em;}
+  .history-item .h-session{color:var(--muted);font-size:12px;}
+  .empty-note{color:var(--muted);font-size:13px;font-style:italic;}
+  textarea.export-out{width:100%;min-height:150px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:10px;border-radius:2px;font-family:monospace;font-size:12px;margin-top:10px;}
+
+  details.settings{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;margin-top:20px;}
+  details.settings summary{font-family:'Oswald',sans-serif;letter-spacing:0.08em;text-transform:uppercase;font-size:13px;color:var(--amber);cursor:pointer;}
+  .set-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;}
+  .set-row label{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);display:block;margin-bottom:4px;}
+  .small-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;}
+  .storage-line{font-size:11px;color:var(--muted);margin:0 0 12px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="board">
+    <div>
+      <div class="board-title">Duty Log</div>
+      <div class="board-sub">VO2-First Training Tracker</div>
+    </div>
+    <div class="day-chip" id="dayChip">—</div>
+  </header>
+
+  <div id="backupNudge"></div>
+
+  <div class="controls">
+    <div>
+      <label for="logDate">Date</label>
+      <input type="date" id="logDate">
+    </div>
+    <div>
+      <label for="sessionSelect">Session (auto-filled, editable)</label>
+      <select id="sessionSelect"></select>
+    </div>
+  </div>
+
+  <div class="toggle-row" id="variantToggle" style="display:none;">
+    <button class="toggle-btn active" data-variant="gym">Gym</button>
+    <button class="toggle-btn" data-variant="kb">Kettlebell only (home)</button>
+  </div>
+
+  <div id="infoSlot"></div>
+
+  <div class="session-card" id="sessionCard"></div>
+  <div class="mobility-block" id="mobilityBlock"></div>
+
+  <div class="status-msg" id="statusMsg"></div>
+
+  <section class="history">
+    <div class="section-title">Recent Entries</div>
+    <div id="historyList"><span class="empty-note">Loading…</span></div>
+  </section>
+
+  <details class="settings" id="settingsBox">
+    <summary>Settings &amp; Backup</summary>
+
+    <div class="set-row">
+      <div>
+        <label for="anchorDate">A date you were ON SHIFT (day 1 of the 6-day rotation)</label>
+        <input type="date" id="anchorDate">
+      </div>
+      <button class="btn-secondary" id="anchorBtn">Set</button>
+    </div>
+    <div class="small-note">Your 24/48 repeats every 3 days, so the 6-day rotation always lands shift days on days 1 and 4. Pick any past or future shift date.</div>
+
+    <div class="section-title" style="margin-top:22px;">Backup</div>
+    <div class="storage-line" id="storageLine"></div>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="btn-secondary" id="copyBackupBtn">Copy backup</button>
+      <button class="btn-secondary" id="downloadBackupBtn">Download backup</button>
+      <button class="btn-secondary" id="exportBtn">Review export</button>
+    </div>
+    <textarea class="export-out" id="exportOut" readonly style="display:none;" placeholder="Export appears here"></textarea>
+    <div class="small-note">Copy the backup and paste it into Notes (or email it to yourself) every week or two. If iOS ever clears the app, paste it below to restore.</div>
+
+    <textarea class="export-out" id="restoreIn" placeholder="Paste a backup here to restore"></textarea>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn-secondary" id="restoreBtn">Restore from backup</button>
+    </div>
+  </details>
+
+</div>
+
+<script>
+// ============================================================
+//  helpers
+// ============================================================
+function ymd(d){
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), dd = String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+dd;
+}
+function parseYmd(s){ return new Date(s+'T00:00:00'); }
+function todayStr(){ return ymd(new Date()); }
+function dayDiff(a, b){ return Math.round((parseYmd(a) - parseYmd(b)) / 86400000); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ============================================================
+//  storage: IndexedDB primary, localStorage mirror, verified writes
+// ============================================================
+const DB_NAME = 'dutylog', STORE_NAME = 'kv';
+let idb = null;
+
+function openDB(){
+  return new Promise(resolve => {
+    try{
+      if(!window.indexedDB){ resolve(null); return; }
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore(STORE_NAME); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => resolve(null);
+      r.onblocked = () => resolve(null);
+    }catch(e){ resolve(null); }
+  });
+}
+function idbDo(mode, fn){
+  return new Promise((resolve, reject) => {
+    const tx = idb.transaction(STORE_NAME, mode);
+    const rq = fn(tx.objectStore(STORE_NAME));
+    tx.oncomplete = () => resolve(rq ? rq.result : undefined);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+const Store = {
+  async init(){
+    idb = await openDB();
+    await this.sync();
+  },
+  lsSnapshot(){
+    const out = {};
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && (k.startsWith('log:') || k.startsWith('meta:'))) out[k] = localStorage.getItem(k);
+      }
+    }catch(e){}
+    return out;
+  },
+  async idbSnapshot(){
+    const out = {};
+    if(!idb) return out;
+    try{
+      const keys = await idbDo('readonly', s => s.getAllKeys());
+      const vals = await idbDo('readonly', s => s.getAll());
+      keys.forEach((k,i) => { out[k] = vals[i]; });
+    }catch(e){}
+    return out;
+  },
+  // make sure each store holds everything the other one has
+  async sync(){
+    const ls = this.lsSnapshot();
+    const ib = await this.idbSnapshot();
+    if(idb){
+      for(const k of Object.keys(ls)){
+        if(!(k in ib)){ try{ await idbDo('readwrite', s => s.put(ls[k], k)); }catch(e){} }
+      }
+    }
+    for(const k of Object.keys(ib)){
+      if(!(k in ls)){ try{ localStorage.setItem(k, ib[k]); }catch(e){} }
+    }
+  },
+  async get(key){
+    if(idb){
+      try{ const v = await idbDo('readonly', s => s.get(key)); if(v!=null) return v; }catch(e){}
+    }
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async set(key, value){
+    let ok = false;
+    if(idb){ try{ await idbDo('readwrite', s => s.put(value, key)); ok = true; }catch(e){} }
+    try{ localStorage.setItem(key, value); ok = true; }catch(e){}
+    if(!ok) throw new Error('This browser is blocking storage (private mode?)');
+  },
+  async list(prefix){
+    const set = new Set();
+    if(idb){
+      try{ (await idbDo('readonly', s => s.getAllKeys())).forEach(k => { if(!prefix || String(k).startsWith(prefix)) set.add(k); }); }catch(e){}
+    }
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && (!prefix || k.startsWith(prefix))) set.add(k);
+      }
+    }catch(e){}
+    return Array.from(set);
+  }
+};
+
+// ============================================================
+//  program data
+// ============================================================
+function ex(name, sets, type, low, high, inc, targetLabel, opts){
+  return Object.assign({name, sets, type, low, high, inc, targetLabel}, opts || {});
+}
+
+const CATALOG = {
+  gym: {
+    "Shift Day": [
+      ex("FF: KB Snatch", 3, "reps", 5, 5, 5, "3x5/side"),
+      ex("Weighted Pull-up / Dead Hang", 3, "reps", 3, 8, 5, "3xmax"),
+      ex("FF: Farmer's Carry", 3, "distance", null, 40, 10, "3x40m")
+    ],
+    "VO2 4x4 + Lifts": [
+      ex("Zercher Squat", 3, "reps", 5, 5, 10, "3x5 (optional, if fresh)"),
+      ex("DB Neutral-Grip Floor Press", 3, "reps", 8, 8, 5, "3x8 (optional, if fresh)")
+    ],
+    "Zone 2": [
+      ex("Zone 2 Cardio", 1, "minutes", 60, 90, 0, "60-90 min", {noWeight:true})
+    ],
+    "Strength + Easy Cardio": [
+      ex("Zercher Squat", 4, "reps", 5, 5, 10, "4x5"),
+      ex("DB Romanian Deadlift", 3, "reps", 8, 8, 5, "3x8"),
+      ex("Weighted Pull-up", 4, "reps", 5, 5, 5, "4x5"),
+      ex("Seated DB Shoulder Press", 3, "reps", 8, 8, 5, "3x8"),
+      ex("Cable Face Pull", 3, "reps", 15, 15, 5, "3x15"),
+      ex("Cable External Rotation", 2, "reps", 12, 12, 2.5, "2x12/side"),
+      ex("FF: Farmer's Carry", 3, "distance", null, 40, 10, "3x40m"),
+      ex("Easy Zone 2 (post-lift)", 1, "minutes", 20, 20, 0, "20 min easy", {noWeight:true})
+    ],
+    "VO2 30/30s": [],
+    "Ski Day": [
+      ex("Ski: time on snow", 1, "minutes", null, null, 0, "log total minutes", {noWeight:true}),
+      ex("Ski: vertical (optional)", 1, "distance", null, null, 0, "if your app tracks it", {noWeight:true, label:'Vert (ft)', ph:'ft'})
+    ]
+  },
+  kb: {
+    "VO2 4x4 + Lifts": [
+      ex("KB Double Front Squat", 3, "reps", 5, 5, 5, "3x5 (optional, if fresh)"),
+      ex("KB Single Arm Floor Press", 3, "reps", 8, 8, 5, "3x8/side (optional, if fresh)")
+    ],
+    "Strength + Easy Cardio": [
+      ex("KB Double Front Squat", 4, "reps", 5, 5, 5, "4x5"),
+      ex("KB Single Leg RDL", 3, "reps", 8, 8, 5, "3x8/side"),
+      ex("Weighted Pull-up", 4, "reps", 5, 5, 5, "4x5"),
+      ex("KB Push Press", 3, "reps", 8, 8, 5, "3x8/side"),
+      ex("KB Halo", 2, "reps", 10, 10, 2.5, "2x10"),
+      ex("FF: Farmer's Carry (KB)", 3, "distance", null, 40, 10, "3x40m"),
+      ex("Easy Zone 2 (post-lift)", 1, "minutes", 20, 20, 0, "20 min easy", {noWeight:true})
+    ]
+  }
+};
+
+// Kettlebell ceiling: heaviest KB is 50 lb
+Object.values(CATALOG).forEach(variantObj => {
+  Object.values(variantObj).forEach(list => {
+    list.forEach(e => { if(/KB|Kettlebell/i.test(e.name)) e.maxWeight = 50; });
+  });
+});
+
+const SESS = {
+  "Shift Day":              {note:"Station-friendly: 15-25 min whenever there's a lull. No hard cardio on shift. Evening: 10 min mobility."},
+  "VO2 4x4 + Lifts":        {vo2:'4x4', variant:true, note:"VO2 first, while you're fresh. The lifts after are optional: only if you feel good."},
+  "Zone 2":                 {mobFull:true, note:"Conversational pace, RPE 5-6. A ride or an easy ski day counts. Log total minutes."},
+  "Strength + Easy Cardio": {variant:true, note:"Heavy and crisp, not grinding. Leave 1-2 reps in the tank, then 20 min easy cardio to finish."},
+  "VO2 30/30s":             {vo2:'3030', note:"10 min easy warmup, then 3 sets of 8 rounds (30 sec hard RPE 9 / 30 sec easy). Rest 4 min between sets. 5 min cooldown."},
+  "Ski Day":                {note:"Skiing is your cardio. No lifting, no intervals. 10 min mobility tonight."}
+};
+const SESSION_NAMES = Object.keys(SESS);
+const CYCLE = ["Shift Day","VO2 4x4 + Lifts","Zone 2","Shift Day","Strength + Easy Cardio","VO2 30/30s"];
+
+const MOBILITY = [
+  {name:"Arm Circles (light, front + lateral)", target:"20 each direction", link:null, star:true},
+  {name:"Couch Stretch", target:"60-90s/side", link:"https://www.heromovement.net/videos/couch-stretch/", star:true},
+  {name:"Ankle Dorsiflexion (Knee to Wall)", target:"10 reps/side", link:"https://www.peak-physio.com.au/exercise/ankle-dorsiflexion-knee-to-wall/", star:true},
+  {name:"Thoracic Rotation (Open Book)", target:"10 reps/side", link:"https://fitbod.me/exercises/open-book-stretch", star:false},
+  {name:"90/90 Hip Stretch", target:"45-60s/side", link:"https://health.clevelandclinic.org/90-90-stretch", star:false},
+  {name:"Side-Lying External Rotation (light DB)", target:"2 x 12/side", link:null, star:false}
+];
+
+// ============================================================
+//  state
+// ============================================================
+let currentVariant = 'gym';
+let currentReduced = false;
+let anchorDate = null;
+let lastBackup = null;
+let allHistory = null;
+let entryCache = null;
+let entryLoadPromise = null;
+
+const logDateEl = document.getElementById('logDate');
+const sessionSelectEl = document.getElementById('sessionSelect');
+const sessionCardEl = document.getElementById('sessionCard');
+const mobilityBlockEl = document.getElementById('mobilityBlock');
+const dayChipEl = document.getElementById('dayChip');
+const statusMsgEl = document.getElementById('statusMsg');
+const variantToggleEl = document.getElementById('variantToggle');
+const infoSlotEl = document.getElementById('infoSlot');
+
+SESSION_NAMES.forEach(n => {
+  const opt = document.createElement('option');
+  opt.value = n; opt.textContent = n;
+  sessionSelectEl.appendChild(opt);
+});
+
+function setStatus(msg, isErr){
+  statusMsgEl.textContent = msg;
+  statusMsgEl.className = 'status-msg' + (isErr ? ' err' : '');
+}
+
+// ============================================================
+//  rotation / context
+// ============================================================
+function mod(n, m){ return ((n % m) + m) % m; }
+
+function skiGap(dateStr){
+  for(let g=1; g<=3; g++){
+    const d = parseYmd(dateStr); d.setDate(d.getDate() - g);
+    const e = entryCache && entryCache[ymd(d)];
+    if(e && e.session === 'Ski Day') return g;
+  }
+  return 0;
+}
+
+function contextFor(dateStr){
+  const ctx = {name: CYCLE[0], reduced:false, label:'Deload', cycleDay:null, week:null, banners:[]};
+  if(!anchorDate){
+    ctx.banners.push({cls:'', text:'Set which date was a shift day in Settings below so the rotation lines up with your schedule.'});
+  } else {
+    const idx = dayDiff(dateStr, anchorDate);
+    ctx.cycleDay = mod(idx, 6) + 1;
+    ctx.name = CYCLE[mod(idx, 6)];
+    if(idx >= 0){
+      ctx.week = Math.floor(idx / 7) + 1;
+      if(Math.floor(idx / 7) % 4 === 3){ ctx.reduced = true; ctx.label = 'Deload'; }
+    }
+  }
+  if(ctx.name !== 'Shift Day'){
+    const g = skiGap(dateStr);
+    if(g === 1){ ctx.name = 'Zone 2'; ctx.banners.push({cls:'blue', text:'Ski return day 1: easy zone 2 or a full day off, plus mobility. Keep it truly easy.'}); }
+    else if(g === 2){ ctx.name = 'Strength + Easy Cardio'; ctx.banners.push({cls:'blue', text:'Ski return day 2: one moderate full-body strength session. Stop 2 reps short of failure.'}); }
+    else if(g === 3){ ctx.name = 'VO2 4x4 + Lifts'; ctx.reduced = true; ctx.label = 'Reduced'; ctx.banners.push({cls:'blue', text:'Ski return day 3: VO2 is back, but only 3x4 min and cap RPE 8 while your legs finish recovering.'}); }
+  }
+  if(ctx.reduced && ctx.label === 'Deload'){
+    ctx.banners.push({cls:'red', text:'Deload week: lifts cut about 40%, VO2 drops to 3x4 (cap RPE 8) or 2 sets of 30/30s.'});
+  }
+  return ctx;
+}
+
+function setsFor(meta, reduced){
+  return (reduced && !meta.noWeight) ? Math.max(1, Math.round(meta.sets * 0.6)) : meta.sets;
+}
+function metricLabel(meta){
+  if(meta.label) return meta.label;
+  return meta.type==='reps' ? 'Reps' : meta.type==='time' ? 'Time (sec)' : meta.type==='minutes' ? 'Time (min)' : 'Dist (m)';
+}
+function metricPlaceholder(meta){
+  if(meta.ph) return meta.ph;
+  return meta.type==='reps' ? '#' : meta.type==='time' ? 'sec' : meta.type==='minutes' ? 'min' : 'm';
+}
+
+// ============================================================
+//  history / suggestions
+// ============================================================
+function loadAllEntries(){
+  if(!entryLoadPromise) entryLoadPromise = doLoadAllEntries();
+  return entryLoadPromise;
+}
+async function doLoadAllEntries(){
+  entryCache = {};
+  try{
+    const keys = await Store.list('log:');
+    for(const k of keys){
+      try{
+        const v = await Store.get(k);
+        if(v){ const e = JSON.parse(v); if(e && e.date) entryCache[e.date] = e; }
+      }catch(err){}
+    }
+  }catch(err){}
+  return entryCache;
+}
+function resetEntryCache(){ entryLoadPromise = null; entryCache = null; allHistory = null; }
+
+function buildHistoryIndex(){
+  const index = {};
+  Object.values(entryCache || {}).forEach(e => {
+    (e.exercises||[]).forEach(x => {
+      if(!index[x.name]) index[x.name] = [];
+      index[x.name].push({date: e.date, sets: x.sets||[]});
+    });
+  });
+  Object.keys(index).forEach(k => index[k].sort((a,b)=> a.date < b.date ? 1 : -1));
+  return index;
+}
+
+function suggestFor(exName, meta){
+  if(meta.noWeight) return null;
+  if(!allHistory || !allHistory[exName] || allHistory[exName].length===0) return null;
+  const last = allHistory[exName][0];
+  const sets = (last.sets||[]).filter(s => s.weight!=='' && s.weight!=null);
+  if(sets.length===0) return null;
+  const weights = sets.map(s=>parseFloat(s.weight)).filter(n=>!isNaN(n));
+  const rpes = sets.map(s=>parseFloat(s.rpe)).filter(n=>!isNaN(n));
+  const metrics = sets.map(s=>parseFloat(s.metric)).filter(n=>!isNaN(n));
+  if(weights.length===0) return null;
+  const lastWeight = weights.reduce((a,b)=>a+b,0)/weights.length;
+  const avgRpe = rpes.length ? rpes.reduce((a,b)=>a+b,0)/rpes.length : null;
+  const avgMetric = metrics.length ? metrics.reduce((a,b)=>a+b,0)/metrics.length : null;
+
+  let hitTarget = true;
+  if(meta.type === 'reps' && avgMetric!=null) hitTarget = avgMetric >= meta.high;
+  else if((meta.type==='time'||meta.type==='distance') && meta.high!=null && avgMetric!=null) hitTarget = avgMetric >= meta.high;
+
+  let action = 'hold', next = lastWeight;
+  if(avgRpe==null){
+    action = 'repeat'; next = lastWeight;
+  } else if(avgRpe <= 7 && hitTarget){
+    action = 'increase'; next = lastWeight + meta.inc;
+  } else if(avgRpe >= 9 || (meta.type==='reps' && avgMetric!=null && avgMetric < meta.low)){
+    action = 'decrease'; next = Math.max(lastWeight - meta.inc, 0);
+  }
+  if(meta.maxWeight){
+    if(lastWeight >= meta.maxWeight){
+      next = meta.maxWeight;
+      if(avgRpe!=null && avgRpe <= 7 && hitTarget) action = 'increase_reps';
+      else if(action === 'increase') action = 'hold';
+    } else if(action === 'increase' && next > meta.maxWeight){
+      next = meta.maxWeight;
+    }
+  }
+  return {lastWeight, avgRpe, avgMetric, action, next, lastDate: last.date};
+}
+
+function suggestionText(s, meta){
+  if(!s) return null;
+  const rpeStr = s.avgRpe!=null ? s.avgRpe.toFixed(1) : '—';
+  const base = 'Last ('+s.lastDate+'): '+s.lastWeight+(s.avgMetric!=null ? ' x '+s.avgMetric : '')+' @ RPE '+rpeStr;
+  if(s.action==='increase') return base+' → suggest '+s.next+' next';
+  if(s.action==='increase_reps') return base+' → at KB max ('+meta.maxWeight+'): push reps instead of weight';
+  if(s.action==='decrease') return base+' → suggest backing off to '+s.next;
+  if(s.action==='repeat') return base+' → repeat '+s.next;
+  return base+' → hold at '+s.next;
+}
+
+function lastNoWeightText(meta){
+  if(!meta.noWeight || !allHistory || !allHistory[meta.name] || !allHistory[meta.name].length) return null;
+  const last = allHistory[meta.name][0];
+  const vals = (last.sets||[]).map(s=>parseFloat(s.metric)).filter(n=>!isNaN(n));
+  if(!vals.length) return null;
+  return 'Last ('+last.date+'): '+vals.join(', ')+' '+metricPlaceholder(meta);
+}
+
+function lastVO2(kind, beforeDate){
+  const es = Object.values(entryCache || {})
+    .filter(e => e.vo2Kind === kind && e.date < beforeDate && (e.vo2Intervals||[]).some(i => i.output))
+    .sort((a,b) => a.date < b.date ? 1 : -1);
+  return es[0] || null;
+}
+
+// ============================================================
+//  render
+// ============================================================
+function vo2Html(kind, reduced, dateStr){
+  const is3030 = kind === '3030';
+  const rows = is3030 ? (reduced ? 2 : 3) : (reduced ? 3 : 4);
+  const extra = (!is3030 && !reduced) ? 1 : 0;
+  const last = lastVO2(kind, dateStr);
+  let lastTxt = '';
+  if(last){
+    const outs = last.vo2Intervals.filter(i => i.output).map(i => i.output);
+    const rp = last.vo2Intervals.map(i => parseFloat(i.rpe)).filter(n => !isNaN(n));
+    const avg = rp.length ? (rp.reduce((a,b)=>a+b,0)/rp.length).toFixed(1) : '—';
+    lastTxt = '<div class="vo2-last">Last ('+esc(last.date)+(last.vo2Vehicle?', '+esc(last.vo2Vehicle):'')+'): '+esc(outs.join(' / '))+' @ RPE '+avg+
+      '. Progress by matching or beating the output at the same RPE'+(is3030?'.':', then add a 5th interval once all four sit at RPE 8.5 or lower.')+'</div>';
+  }
+  let html = '<div class="vo2-block"><div class="vo2-title">'+(is3030 ? 'VO2: 30/30 Intervals' : 'VO2: 4 x 4 min')+'</div>'+
+    '<div class="vo2-sub">'+(is3030
+      ? '10 min easy warmup. '+rows+' sets of 8 rounds (30 sec hard at RPE 9, 30 sec easy), 4 min rest between sets. 5 min cooldown.'
+      : '10 min easy warmup. '+rows+' x 4 min at RPE 9 with 4 min easy between. 5 min cooldown.')+
+      (reduced ? ' Reduced day: cap RPE at 8.' : '')+'</div>'+lastTxt+
+    '<div style="margin-bottom:8px;"><label style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);display:block;margin-bottom:4px;">Equipment</label>'+
+    '<select id="vo2Vehicle"><option value="">select</option><option>C2 Rower</option><option>Bike</option><option>Assault Bike</option><option>Stair Climb (loaded)</option><option>Other</option></select></div>'+
+    '<table class="set-table"><tr><th class="left">'+(is3030?'Set':'Int.')+'</th><th>'+(is3030?'Rounds (of 8)':'Time (sec)')+'</th><th>Avg watts / pace</th><th>RPE</th></tr>';
+  for(let i=1; i<=rows+extra; i++){
+    const opt = i > rows;
+    html += '<tr><td class="set-num" style="color:var(--blue);">'+i+(opt?' <span style="font-size:9px;">opt</span>':'')+'</td>'+
+      '<td><input type="number" step="any" min="0" data-field="vo2-metric" data-set="'+i+'" placeholder="'+(is3030?'8':'240')+'"></td>'+
+      '<td><input type="text" data-field="vo2-output" data-set="'+i+'" placeholder="e.g. 245"></td>'+
+      '<td><input type="number" min="1" max="10" step="0.5" data-field="vo2-rpe" data-set="'+i+'" placeholder="1-10"></td></tr>';
+  }
+  return html + '</table></div>';
+}
+
+function renderSessionCard(sessionName, reduced, ctx){
+  const def = SESS[sessionName] || {};
+  const list = (CATALOG[currentVariant] && CATALOG[currentVariant][sessionName]) || CATALOG.gym[sessionName] || [];
+  currentReduced = reduced;
+  variantToggleEl.style.display = def.variant ? 'flex' : 'none';
+
+  let banners = (ctx && ctx.banners) ? ctx.banners.slice() : [];
+  if(def.note) banners.push({cls:'green', text:def.note});
+  infoSlotEl.innerHTML = banners.map(b => '<div class="banner '+b.cls+'">'+esc(b.text)+'</div>').join('');
+
+  const label = (ctx && ctx.label) || 'Deload';
+  let html = '<div class="session-name">'+esc(sessionName)+(reduced ? '<span class="deload-tag">'+esc(label)+'</span>' : '')+'</div>';
+
+  if(def.vo2) html += vo2Html(def.vo2, reduced, logDateEl.value);
+
+  list.forEach(meta => {
+    const s = suggestFor(meta.name, meta);
+    const sugText = suggestionText(s, meta) || lastNoWeightText(meta);
+    const n = setsFor(meta, reduced);
+    html += '<div class="exercise-block" data-ex="'+esc(meta.name)+'">'+
+      '<div class="ex-head"><div><span class="ex-name">'+esc(meta.name)+'</span><span class="ex-target">'+esc(meta.targetLabel)+'</span></div>'+
+      (sugText ? '<span class="suggestion">'+esc(sugText)+'</span>' : '')+'</div>'+
+      '<table class="set-table"><tr><th class="left">Set</th>'+(meta.noWeight ? '' : '<th>Weight</th>')+'<th>'+metricLabel(meta)+'</th>'+(meta.noWeight && meta.type!=='reps' && !meta.label ? '' : '')+'<th>RPE</th></tr>';
+    for(let i=1; i<=n; i++){
+      const pre = (i===1 && s) ? s.next : '';
+      html += '<tr><td class="set-num">'+i+'</td>'+
+        (meta.noWeight ? '' : '<td><input type="number" step="any" min="0" data-field="weight" data-set="'+i+'" value="'+(pre!=='' ? pre : '')+'" placeholder="lb"></td>')+
+        '<td><input type="number" step="any" min="0" data-field="metric" data-set="'+i+'" placeholder="'+metricPlaceholder(meta)+'"></td>'+
+        '<td><input type="number" min="1" max="10" step="0.5" data-field="rpe" data-set="'+i+'" placeholder="1-10"></td></tr>';
+    }
+    html += '</table></div>';
+  });
+
+  html += '<div class="checks"><label class="check-item"><input type="checkbox" id="cardioDone"> Extra cardio done</label></div>';
+  html += '<textarea class="notes" id="notesField" placeholder="Notes: how it felt, anything adjusted, shoulder, sleep after shift, etc."></textarea>';
+  html += '<div class="btn-row"><button class="btn-primary" id="saveBtn">Save entry</button></div>';
+
+  sessionCardEl.className = 'session-card' + (reduced ? ' deload' : '');
+  sessionCardEl.innerHTML = html;
+  document.getElementById('saveBtn').addEventListener('click', saveEntry);
+  renderMobility(def.mobFull);
+}
+
+function renderMobility(full){
+  let html = '<div class="mobility-title">Mobility: '+(full ? 'full circuit (15-20 min)' : 'quick hit (10 min)')+'</div>';
+  html += '<div class="mobility-dose">'+(full ? 'Do everything, 2 rounds.' : 'Starred ones are the minimum. The rest are there if you have time.')+'</div>';
+  MOBILITY.forEach(m => {
+    const nameHtml = m.link ? '<a href="'+m.link+'" target="_blank" rel="noopener">'+esc(m.name)+'</a>' : esc(m.name);
+    html += '<div class="mob-item"><input type="checkbox" data-mob="'+esc(m.name)+'"><div>'+nameHtml+(m.star?'<span class="mob-star">★</span>':'')+'<span class="mob-target">'+esc(m.target)+'</span></div></div>';
+  });
+  mobilityBlockEl.innerHTML = html;
+}
+
+async function ensureLoaded(){
+  if(!entryCache) await loadAllEntries();
+  if(!allHistory) allHistory = buildHistoryIndex();
+}
+
+async function loadDateAndSession(dateStr){
+  await ensureLoaded();
+  const ctx = contextFor(dateStr);
+  dayChipEl.innerHTML = ctx.cycleDay ? 'Day <b>'+ctx.cycleDay+'</b> of 6'+(ctx.week ? ' · Wk <b>'+ctx.week+'</b>' : '') : 'Set rotation anchor';
+
+  let existing = (entryCache && entryCache[dateStr]) || null;
+  let legacy = false;
+  if(existing && !SESS[existing.session]){ legacy = true; existing = null; }
+
+  const sessionName = existing ? existing.session : ctx.name;
+  const reduced = existing ? !!existing.deload : ctx.reduced;
+  currentVariant = existing ? (existing.variant || 'gym') : 'gym';
+  sessionSelectEl.value = sessionName;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.variant===currentVariant));
+
+  renderSessionCard(sessionName, reduced, ctx);
+
+  if(existing){
+    const vEl = document.getElementById('vo2Vehicle');
+    if(vEl && existing.vo2Vehicle) vEl.value = existing.vo2Vehicle;
+    (existing.vo2Intervals||[]).forEach(iv => {
+      const m = sessionCardEl.querySelector('input[data-field="vo2-metric"][data-set="'+iv.interval+'"]');
+      const o = sessionCardEl.querySelector('input[data-field="vo2-output"][data-set="'+iv.interval+'"]');
+      const r = sessionCardEl.querySelector('input[data-field="vo2-rpe"][data-set="'+iv.interval+'"]');
+      if(m) m.value = iv.metric ?? '';
+      if(o) o.value = iv.output ?? '';
+      if(r) r.value = iv.rpe ?? '';
+    });
+    (existing.exercises||[]).forEach(ex0 => {
+      const block = Array.from(sessionCardEl.querySelectorAll('.exercise-block')).find(b => b.dataset.ex === ex0.name);
+      if(!block) return;
+      (ex0.sets||[]).forEach((set, i) => {
+        const n = i+1;
+        const w = block.querySelector('input[data-field="weight"][data-set="'+n+'"]');
+        const m = block.querySelector('input[data-field="metric"][data-set="'+n+'"]');
+        const r = block.querySelector('input[data-field="rpe"][data-set="'+n+'"]');
+        if(w) w.value = set.weight ?? '';
+        if(m) m.value = set.metric ?? '';
+        if(r) r.value = set.rpe ?? '';
+      });
+    });
+    document.getElementById('cardioDone').checked = !!existing.cardioDone;
+    (existing.mobilityDone||[]).forEach(name => {
+      const cb = Array.from(mobilityBlockEl.querySelectorAll('input[data-mob]')).find(c => c.dataset.mob === name);
+      if(cb) cb.checked = true;
+    });
+    document.getElementById('notesField').value = existing.notes || '';
+    setStatus('Loaded existing entry for this date.');
+  } else if(legacy){
+    setStatus('An entry from the old program is saved on this date. Saving here will replace it.');
+  } else {
+    setStatus('');
+  }
+}
+
+// ============================================================
+//  save
+// ============================================================
+async function saveEntry(){
+  const dateStr = logDateEl.value;
+  if(!dateStr){ setStatus('Pick a date first.', true); return; }
+  const sessionName = sessionSelectEl.value;
+  const def = SESS[sessionName] || {};
+  const list = (CATALOG[currentVariant] && CATALOG[currentVariant][sessionName]) || CATALOG.gym[sessionName] || [];
+  const reduced = currentReduced;
+
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+
+  let vo2Intervals = null, vehicle = null;
+  if(def.vo2){
+    vo2Intervals = [];
+    for(let i=1; i<=6; i++){
+      const m = sessionCardEl.querySelector('input[data-field="vo2-metric"][data-set="'+i+'"]');
+      if(!m) continue;
+      const o = sessionCardEl.querySelector('input[data-field="vo2-output"][data-set="'+i+'"]');
+      const r = sessionCardEl.querySelector('input[data-field="vo2-rpe"][data-set="'+i+'"]');
+      vo2Intervals.push({interval:i, metric:m.value, output:o ? o.value : '', rpe:r ? r.value : ''});
+    }
+    const v = document.getElementById('vo2Vehicle');
+    vehicle = v ? v.value : null;
+  }
+
+  const exercises = list.map(meta => {
+    const block = Array.from(sessionCardEl.querySelectorAll('.exercise-block')).find(b => b.dataset.ex === meta.name);
+    const sets = [];
+    const n = setsFor(meta, reduced);
+    for(let i=1; i<=n; i++){
+      const w = block ? block.querySelector('input[data-field="weight"][data-set="'+i+'"]') : null;
+      const m = block ? block.querySelector('input[data-field="metric"][data-set="'+i+'"]') : null;
+      const r = block ? block.querySelector('input[data-field="rpe"][data-set="'+i+'"]') : null;
+      sets.push({weight: w ? w.value : '', metric: m ? m.value : '', rpe: r ? r.value : ''});
+    }
+    return {name: meta.name, type: meta.type, low: meta.low, high: meta.high, target: meta.targetLabel, sets};
+  });
+
+  const entry = {
+    date: dateStr, session: sessionName, deload: reduced, variant: currentVariant,
+    vo2Kind: def.vo2 || null, vo2Vehicle: vehicle, vo2Intervals,
+    exercises,
+    cardioDone: document.getElementById('cardioDone').checked,
+    mobilityDone: Array.from(mobilityBlockEl.querySelectorAll('input[data-mob]:checked')).map(cb => cb.dataset.mob),
+    notes: document.getElementById('notesField').value
+  };
+
+  const key = 'log:'+dateStr;
+  const payload = JSON.stringify(entry);
+  let lastErr = null;
+  for(let attempt=1; attempt<=3; attempt++){
+    try{
+      await Store.set(key, payload);
+      const back = await Store.get(key);
+      if(back !== payload) throw new Error('Read-back check failed');
+      await ensureLoaded();
+      entryCache[dateStr] = entry;
+      allHistory = buildHistoryIndex();
+      const count = Object.keys(entryCache).length;
+      setStatus('Saved and verified. '+count+' day'+(count===1?'':'s')+' stored on this device.');
+      loadHistory();
+      renderBackupNudge();
+      return;
+    }catch(e){ lastErr = e; }
+    setStatus('Retrying save ('+attempt+'/3)...', true);
+    await new Promise(res => setTimeout(res, 600 * attempt));
+  }
+  setStatus('SAVE FAILED: '+(lastErr ? lastErr.message : 'unknown')+'. Use Settings > Copy backup to keep what you typed.', true);
+}
+
+// ============================================================
+//  history, export, backup
+// ============================================================
+async function loadHistory(){
+  const el = document.getElementById('historyList');
+  try{
+    await ensureLoaded();
+    const entries = Object.values(entryCache).sort((x,y)=> x.date < y.date ? 1 : -1).slice(0, 12);
+    if(entries.length === 0){ el.innerHTML = '<span class="empty-note">No entries logged yet.</span>'; return; }
+    el.innerHTML = entries.map(e => {
+      const parts = (e.exercises||[]).map(x => {
+        const logged = (x.sets||[]).filter(s => s.weight||s.metric||s.rpe);
+        if(!logged.length) return null;
+        return esc(x.name)+': '+logged.map(s => (s.weight||'—')+'x'+(s.metric||'—')+'@'+(s.rpe||'—')).join(', ');
+      }).filter(Boolean);
+      if(e.vo2Intervals){
+        const v = e.vo2Intervals.filter(i => i.metric||i.output||i.rpe);
+        if(v.length) parts.unshift('VO2'+(e.vo2Vehicle?' ('+esc(e.vo2Vehicle)+')':'')+': '+v.map(i => (i.output||'—')+'@'+(i.rpe||'—')).join(', '));
+      }
+      return '<div class="history-item"><span class="h-date">'+esc(e.date)+'</span> — <span class="h-session">'+esc(e.session)+(e.deload?' (reduced)':'')+(e.variant==='kb'?' [KB]':'')+'</span><br>'+
+        (parts.length ? parts.join(' · ') : '<em>nothing logged</em>')+
+        (e.notes ? '<br><span style="color:var(--muted)">'+esc(e.notes)+'</span>' : '')+'</div>';
+    }).join('');
+  }catch(e){
+    el.innerHTML = '<span class="empty-note">Could not load history.</span>';
+  }
+}
+
+function buildExportText(){
+  const keys = Object.keys(entryCache || {}).sort();
+  let out = 'TRAINING LOG EXPORT — '+keys.length+' day(s) logged\nGenerated '+todayStr()+'\n\n';
+  keys.forEach(k => {
+    const e = entryCache[k];
+    out += '--- '+e.date+' | '+e.session+(e.deload?' [REDUCED]':'')+(e.variant==='kb'?' [KETTLEBELL]':'')+' ---\n';
+    if(e.vo2Intervals){
+      const v = e.vo2Intervals.filter(i => i.metric||i.output||i.rpe);
+      if(v.length){
+        out += '  VO2 ('+(e.vo2Kind||'')+(e.vo2Vehicle?', '+e.vo2Vehicle:'')+'):\n';
+        v.forEach(i => { out += '    #'+i.interval+': '+(i.metric||'?')+' | output '+(i.output||'?')+' @ RPE '+(i.rpe||'?')+'\n'; });
+      }
+    }
+    (e.exercises||[]).forEach(x => {
+      const logged = (x.sets||[]).filter(s => s.weight||s.metric||s.rpe);
+      if(!logged.length) return;
+      out += '  '+x.name+' (target '+x.target+'):\n';
+      logged.forEach((s,i) => { out += '    Set '+(i+1)+': '+(s.weight||'-')+' x '+(s.metric||'?')+' @ RPE '+(s.rpe||'?')+'\n'; });
+    });
+    out += '  Extra cardio: '+(e.cardioDone?'yes':'no')+' | Mobility: '+((e.mobilityDone||[]).join(', ')||'none')+'\n';
+    if(e.notes) out += '  Notes: '+e.notes+'\n';
+    out += '\n';
+  });
+  return out;
+}
+
+function buildBackupJSON(){
+  return JSON.stringify({app:'duty-log', version:2, exported:new Date().toISOString(), anchor:anchorDate, entries:Object.values(entryCache || {})});
+}
+
+async function markBackup(){
+  lastBackup = new Date().toISOString();
+  try{ await Store.set('meta:lastBackup', lastBackup); }catch(e){}
+  renderBackupNudge();
+}
+
+function copyText(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; ta.setAttribute('readonly','');
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function copyBackup(){
+  await ensureLoaded();
+  const text = buildBackupJSON();
+  let ok = false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); ok = true; } }catch(e){}
+  if(!ok) ok = copyText(text);
+  if(ok){ await markBackup(); setStatus('Backup copied. Paste it into Notes or an email to yourself.'); }
+  else { const out = document.getElementById('exportOut'); out.style.display='block'; out.value = text; out.select(); setStatus('Could not copy automatically. Select the text below and copy it by hand.', true); }
+}
+
+async function downloadBackup(){
+  await ensureLoaded();
+  try{
+    const blob = new Blob([buildBackupJSON()], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'duty-log-backup-'+todayStr()+'.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    await markBackup();
+    setStatus('Backup downloaded. If nothing happened, use Copy backup instead.');
+  }catch(e){ setStatus('Download not supported here. Use Copy backup.', true); }
+}
+
+async function restoreBackup(){
+  const raw = document.getElementById('restoreIn').value.trim();
+  if(!raw){ setStatus('Paste a backup first.', true); return; }
+  try{
+    const data = JSON.parse(raw);
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    if(!entries.length) throw new Error('No entries found in that backup');
+    let n = 0;
+    for(const e of entries){
+      if(e && e.date && e.session){ await Store.set('log:'+e.date, JSON.stringify(e)); n++; }
+    }
+    if(data.anchor){ anchorDate = data.anchor; await Store.set('meta:anchor', anchorDate); }
+    resetEntryCache();
+    await ensureLoaded();
+    document.getElementById('restoreIn').value = '';
+    await loadDateAndSession(logDateEl.value);
+    loadHistory(); renderSettings(); renderBackupNudge();
+    setStatus('Restored '+n+' day'+(n===1?'':'s')+'.');
+  }catch(e){
+    setStatus('Restore failed: '+e.message, true);
+  }
+}
+
+function renderBackupNudge(){
+  const el = document.getElementById('backupNudge');
+  const count = Object.keys(entryCache || {}).length;
+  if(!count){ el.innerHTML = ''; return; }
+  const days = lastBackup ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86400000) : null;
+  if(lastBackup && days < 7){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="banner red">'+(lastBackup ? 'Last backup was '+days+' days ago.' : 'You have not backed up this log yet.')+
+    ' iPhones can clear web-app data without warning. <br><button class="btn-secondary" id="nudgeBtn">Copy backup now</button></div>';
+  document.getElementById('nudgeBtn').addEventListener('click', copyBackup);
+}
+
+async function renderSettings(){
+  document.getElementById('anchorDate').value = anchorDate || '';
+  let persisted = null;
+  try{ if(navigator.storage && navigator.storage.persisted) persisted = await navigator.storage.persisted(); }catch(e){}
+  const parts = [];
+  parts.push(idb ? 'Storage: IndexedDB + local mirror' : 'Storage: local only (IndexedDB unavailable)');
+  parts.push(persisted ? 'protected from auto-clearing' : 'not guaranteed against auto-clearing, so keep backups current');
+  parts.push((Object.keys(entryCache || {}).length)+' day(s) stored');
+  document.getElementById('storageLine').textContent = parts.join(' · ');
+}
+
+// ============================================================
+//  events
+// ============================================================
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  await ensureLoaded();
+  const out = document.getElementById('exportOut');
+  out.style.display = 'block';
+  out.value = Object.keys(entryCache).length ? buildExportText() : 'No entries yet.';
+});
+document.getElementById('copyBackupBtn').addEventListener('click', copyBackup);
+document.getElementById('downloadBackupBtn').addEventListener('click', downloadBackup);
+document.getElementById('restoreBtn').addEventListener('click', restoreBackup);
+document.getElementById('anchorBtn').addEventListener('click', async () => {
+  const v = document.getElementById('anchorDate').value;
+  if(!v){ setStatus('Pick a shift-day date first.', true); return; }
+  anchorDate = v;
+  try{ await Store.set('meta:anchor', v); }catch(e){}
+  await loadDateAndSession(logDateEl.value);
+  setStatus('Rotation set. '+v+' is a shift day (day 1).');
+});
+logDateEl.addEventListener('change', () => loadDateAndSession(logDateEl.value));
+sessionSelectEl.addEventListener('change', () => {
+  const ctx = contextFor(logDateEl.value);
+  renderSessionCard(sessionSelectEl.value, ctx.reduced, ctx);
+});
+variantToggleEl.addEventListener('click', e => {
+  const btn = e.target.closest('.toggle-btn');
+  if(!btn) return;
+  currentVariant = btn.dataset.variant;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b===btn));
+  const ctx = contextFor(logDateEl.value);
+  renderSessionCard(sessionSelectEl.value, ctx.reduced, ctx);
+});
+
+// ============================================================
+//  init
+// ============================================================
+(async function init(){
+  try{
+    await Store.init();
+    anchorDate = await Store.get('meta:anchor');
+    lastBackup = await Store.get('meta:lastBackup');
+    logDateEl.value = todayStr();
+    await ensureLoaded();
+    await loadDateAndSession(logDateEl.value);
+    loadHistory();
+    renderBackupNudge();
+    renderSettings();
+    try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+    renderSettings();
+    if(!anchorDate) document.getElementById('settingsBox').open = true;
+  }catch(e){
+    setStatus('Startup problem: '+e.message, true);
+  }
+})();
+</script>
+</body>
+</html>
